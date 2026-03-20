@@ -1,0 +1,46 @@
+services:
+    postgres:
+        image: postgis/postgis:16-3.4
+        container_name: sig_postgis
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: siguser
+            POSTGRES_PASSWORD: sigpassword
+            POSTGRES_DB: sigdb
+        volumes:
+        - ./database:/var/lib/postgresql/data
+        ports:
+        - "5432:5432"
+
+    geoserver:
+        image: kartoza/geoserver
+        container_name: sig_geoserver
+        restart: unless-stopped
+        ports:
+            - "8600:8080"
+        environment:
+            GEOSERVER_ADMIN_USER: admin
+            GEOSERVER_ADMIN_PASSWORD: geoserver
+
+    backend:
+        build: ./backend
+        container_name: sig_backend
+        volumes:
+            - ./backend:/app
+            - ./uploads:/app/uploads
+            - /app/node_modules
+        ports:
+            - "3000:3000"
+        depends_on:
+            - postgres
+
+    frontend:
+        build: ./frontend
+        container_name: sig_frontend
+        volumes:
+            - ./frontend:/app
+            - /app/node_modules
+        ports:
+            - "5173:5173"
+        environment:
+            - CHOKIDAR_USEPOLLING=true
